@@ -2,6 +2,7 @@ stages:
   - deploy
 
 variables:
+  # The Project ID where resources live
   GCP_PROJECT_ID: "gcp-autoprovisioner"
   GCP_REGION: "us-central1"
   SERVICE_NAME: "terraform-portal"
@@ -9,26 +10,41 @@ variables:
   # The full path to the Workload Identity Provider
   WIF_PROVIDER: "projects/306823518606/locations/global/workloadIdentityPools/gitlab-pool/providers/gitlab-provider"
   
-  # The Service Account the portal should run as
+  # The Service Account the runner impersonates
   SERVICE_ACCOUNT: "gcp-autoprovisioner@gcp-autoprovisioner.iam.gserviceaccount.com"
 
 deploy_to_cloud_run:
   stage: deploy
   image: google/cloud-sdk:slim
   id_tokens:
-    # This generates the OIDC token from GitLab's side
     GITLAB_OIDC_TOKEN:
-      aud: https://iam.googleapis.com/${WIF_PROVIDER}
+      aud: https://iam.googleapis.com/projects/306823518606/locations/global/workloadIdentityPools/gitlab-pool/providers/gitlab-provider
   script:
-    # 1. Authenticate with GCP using the OIDC token
-    - echo ${GITLAB_OIDC_TOKEN} > .ci_job_jwt_file
-    - gcloud auth login --cred-file=.ci_job_jwt_file
+    # 1. Create the credential configuration file
+    - |
+      echo '{
+        "type": "external_account",
+        "audience": "//iam.googleapis.com/'${WIF_PROVIDER}'",
+        "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+        "token_url": "https://sts.googleapis.com/v1/token",
+        "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/'${SERVICE_ACCOUNT}':generateAccessToken",
+        "credential_source": {
+          "file": ".ci_job_jwt_file"
+        }
+      }' > .gcp_creds.json
     
-    # 2. Deploy the code to Cloud Run
+    # 2. Write the raw OIDC token to the file referenced above
+    - echo ${GITLAB_OIDC_TOKEN} > .ci_job_jwt_file
+    
+    # 3. Login using the newly created configuration
+    - gcloud auth login --cred-file=.gcp_creds.json
+    
+    # 4. Deploy the source code to Cloud Run
     - gcloud run deploy ${SERVICE_NAME} 
       --source . 
       --region ${GCP_REGION} 
+      --project ${GCP_PROJECT_ID}
       --service-account ${SERVICE_ACCOUNT} 
       --allow-unauthenticated
   only:
-    - main # Only deploy when changes hit the main branch
+    - main
