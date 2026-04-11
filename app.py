@@ -107,7 +107,7 @@ def check_status():
         
         ip = "Allocating..."
         if instance.network_interfaces and instance.network_interfaces[0].access_configs:
-            ip = instance.network_interfaces[0].access_configs[0].nat_ip or "Allocating..."
+            ip = instance.network_interfaces[0].access_configs[0].nat_i_p or "Allocating..."
 
         iap_link = f"https://ssh.cloud.google.com/v2/ssh/projects/{PROJECT_ID}/zones/{ZONE}/instances/{INSTANCE_NAME}?interface=INTERNAL_IP"
         
