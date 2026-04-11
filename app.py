@@ -151,11 +151,12 @@ def index():
 
 @app.route('/check-status')
 def check_status():
-    """Polls GCP Metadata to see if the startup script set 'provision-status' to 'ready'"""
+    """Polls GCP Metadata and Network interfaces for the latest info"""
     try:
         client = compute_v1.InstancesClient()
         instance = client.get(project=PROJECT_ID, zone=ZONE, instance=INSTANCE_NAME)
         
+        # 1. Check Metadata Status
         status = "provisioning"
         if instance.metadata and instance.metadata.items:
             for item in instance.metadata.items:
@@ -163,38 +164,58 @@ def check_status():
                     status = item.value
                     break
         
-        return jsonify({"status": status})
-    except Exception:
-        # If instance isn't found yet by the API, keep polling
-        return jsonify({"status": "initializing"})
+        # 2. Extract IP (if available yet)
+        ip = "Allocating..."
+        try:
+            # Navigate the network interface to find the external NAT IP
+            if instance.network_interfaces:
+                configs = instance.network_interfaces[0].access_configs
+                if configs and configs[0].nat_ip:
+                    ip = configs[0].nat_ip
+        except (IndexError, AttributeError):
+            pass
+
+        return jsonify({
+            "status": status,
+            "ip": ip
+        })
+
+    except Exception as e:
+        # If instance doesn't exist yet, Tofu is still working
+        return jsonify({
+            "status": "initializing",
+            "ip": "Allocating..."
+        })
+
+import threading
 
 @app.route('/provision', methods=['POST'])
 def provision():
-    logging.info(f"AUDIT_LOG: Deployment triggered for {INSTANCE_NAME}")
+    logging.info(f"AUDIT_LOG: Async Provisioning started for {INSTANCE_NAME}")
     
-    try:
-        # Run OpenTofu commands
-        subprocess.run(["tofu", "init", "-input=false"], capture_output=True)
-        process = subprocess.run(["tofu", "apply", "-auto-approve", "-input=false"], capture_output=True, text=True)
-        
-        if process.returncode == 0:
-            # Extract External IP via Tofu Output
-            out_res = subprocess.run(["tofu", "output", "-json"], capture_output=True, text=True)
-            output_data = json.loads(out_res.stdout)
-            ip = output_data.get("instance_ip", {}).get("value", "Pending...")
+    # 1. This function runs in the background
+    def run_tofu_background():
+        try:
+            logging.info("BACKGROUND: Initializing Tofu...")
+            subprocess.run(["tofu", "init", "-input=false"], capture_output=True)
             
-            # Build the secure IAP-SSH URL
-            iap_link = f"https://ssh.cloud.google.com/v2/ssh/projects/{PROJECT_ID}/zones/{ZONE}/instances/{INSTANCE_NAME}?interface=INTERNAL_IP"
-            
-            logging.info(f"AUDIT_LOG: Infrastructure applied successfully. IP: {ip}")
-            return render_template_string(SUCCESS_TEMPLATE, ip=ip, iap_link=iap_link)
-        
-        logging.error(f"AUDIT_LOG: Deployment failed: {process.stderr}")
-        return f"<h1>Deployment Failed</h1><pre>{process.stderr}</pre><a href='/'>Back</a>"
+            logging.info("BACKGROUND: Applying Infrastructure...")
+            # We don't use capture_output=True here so it doesn't hang on large logs
+            subprocess.run(["tofu", "apply", "-auto-approve", "-input=false"])
+            logging.info("BACKGROUND: Tofu apply finished.")
+        except Exception as e:
+            logging.error(f"BACKGROUND ERROR: {str(e)}")
+
+    # 2. Kick off the background thread
+    thread = threading.Thread(target=run_tofu_background)
+    thread.start()
+
+    # 3. Prepare the link (instance name is static, so we don't need Tofu to finish to know this)
+    iap_link = f"https://ssh.cloud.google.com/v2/ssh/projects/{PROJECT_ID}/zones/{ZONE}/instances/{INSTANCE_NAME}?interface=INTERNAL_IP"
     
-    except Exception as e:
-        logging.exception("AUDIT_LOG: Critical system error during provisioning")
-        return f"<h1>System Error</h1><p>{str(e)}</p>"
+    # 4. Respond to the user IMMEDIATELY
+    # We use 'Allocating...' for the IP; the JS will update this later via /check-status
+    return render_template_string(SUCCESS_TEMPLATE, ip="Allocating...", iap_link=iap_link)
 
 @app.route('/destroy', methods=['POST'])
 def destroy():
