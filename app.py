@@ -108,6 +108,7 @@ def provision():
     thread.start()
     return render_template_string(SUCCESS_TEMPLATE, ip="Allocating...")if __name__ == "__main__":
 
-# Standard Cloud Run port binding
-port = int(os.environ.get('PORT', 8080))
-app.run(host='0.0.0.0', port=port)
+if __name__ == "__main__":
+    # Standard Cloud Run port binding
+    port = int(os.environ.get('PORT', 8080))
+    app.run(host='0.0.0.0', port=port)
