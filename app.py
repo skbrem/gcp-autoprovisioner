@@ -61,6 +61,25 @@ def provision():
     except Exception as e:
         return f"<h1>System Error</h1><p>{str(e)}</p><a href='/'>Back</a>"
 
+@app.route('/destroy', methods=['POST'])
+def destroy():
+    try:
+        # We still need to init first to refresh the state from GCS
+        subprocess.run(["tofu", "init", "-input=false"], capture_output=True)
+        
+        process = subprocess.run(
+            ["tofu", "destroy", "-auto-approve", "-input=false"], 
+            capture_output=True, 
+            text=True
+        )
+        
+        if process.returncode == 0:
+            return f"<h1>Teardown Success!</h1><pre class='logs'>{process.stdout}</pre><a href='/'>Back</a>"
+        else:
+            return f"<h1>Teardown Failed</h1><pre class='logs' style='color: #f66;'>{process.stderr}</pre><a href='/'>Back</a>"
+    except Exception as e:
+        return f"<h1>System Error</h1><p>{str(e)}</p><a href='/'>Back</a>"
+
 if __name__ == "__main__":
     port = int(os.environ.get('PORT', 8080))
     app.run(host='0.0.0.0', port=port)
