@@ -1,18 +1,21 @@
-# Use a lightweight Python image
-FROM python:3.9-slim
+FROM python:3.11-slim
 
-# 1. Install Terraform
-RUN apt-get update && apt-get install -y gnupg software-properties-common curl
-RUN curl -fsSL https://apt.releases.hashicorp.com/gpg | apt-key add -
-RUN apt-add-repository "deb [arch=amd64] https://apt.releases.hashicorp.com $(lsb_release -cs) main"
-RUN apt-get update && apt-get install terraform
+# 1. Install only the essentials (added unzip, removed software-properties-common)
+RUN apt-get update && apt-get install -y \
+    curl \
+    unzip \
+    gnupg \
+    && rm -rf /var/lib/apt/lists/*
 
-# 2. Copy website and Terraform files
+# 2. Install OpenTofu
+RUN curl -LO https://github.com/opentofu/opentofu/releases/download/v1.6.0/tofu_1.6.0_linux_amd64.zip \
+    && unzip tofu_1.6.0_linux_amd64.zip -d /usr/local/bin/ \
+    && rm tofu_1.6.0_linux_amd64.zip
+
+# 3. Rest of your app setup...
 WORKDIR /app
-COPY . /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
 
-# 3. Install web server requirements
-RUN pip install Flask
-
-# 4. Start the "Listener"
-CMD ["python", "app.py"]
+CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 0 app:app

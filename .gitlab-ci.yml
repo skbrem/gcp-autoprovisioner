@@ -1,0 +1,34 @@
+stages:
+  - deploy
+
+variables:
+  GCP_PROJECT_ID: "gcp-autoprovisioner"
+  GCP_REGION: "us-central1"
+  SERVICE_NAME: "terraform-portal"
+  
+  # The full path to the Workload Identity Provider
+  WIF_PROVIDER: "projects/306823518606/locations/global/workloadIdentityPools/gitlab-pool/providers/gitlab-provider"
+  
+  # The Service Account the portal should run as
+  SERVICE_ACCOUNT: "gcp-autoprovisioner@gcp-autoprovisioner.iam.gserviceaccount.com"
+
+deploy_to_cloud_run:
+  stage: deploy
+  image: google/cloud-sdk:slim
+  id_tokens:
+    # This generates the OIDC token from GitLab's side
+    GITLAB_OIDC_TOKEN:
+      aud: https://iam.googleapis.com/${WIF_PROVIDER}
+  script:
+    # 1. Authenticate with GCP using the OIDC token
+    - echo ${GITLAB_OIDC_TOKEN} > .ci_job_jwt_file
+    - gcloud auth login --cred-file=.ci_job_jwt_file
+    
+    # 2. Deploy the code to Cloud Run
+    - gcloud run deploy ${SERVICE_NAME} 
+      --source . 
+      --region ${GCP_REGION} 
+      --service-account ${SERVICE_ACCOUNT} 
+      --allow-unauthenticated
+  only:
+    - main # Only deploy when changes hit the main branch

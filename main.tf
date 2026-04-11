@@ -40,8 +40,9 @@ resource "google_compute_instance" "vm_instance" {
   }
 
   metadata = {
-    ssh-keys = "dev-user:${file(pathexpand("~/.ssh/id_ed25519.pub"))}"
-  }
+    ssh-keys = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN+Iw8mTVduJy9K1cZSJtiK1zGMhx0cAp4tJSGuER1RR"
+}
+
 
   # --- STARTUP SCRIPT ---
   # Runs as root during the first boot
