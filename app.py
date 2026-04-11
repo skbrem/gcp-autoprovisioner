@@ -77,16 +77,51 @@ SUCCESS_TEMPLATE = """
 
 @app.route('/')
 def index():
-    """Main landing page"""
+    """Main landing page with Architecture description"""
     return """
-    <div style="font-family:sans-serif; text-align:center; padding:50px;">
-        <h1>GCP Autoprovisioner Portal</h1>
-        <form action="/provision" method="post">
-            <button type="submit" style="padding:15px 30px; font-size:18px; cursor:pointer; background:#1a73e8; color:white; border:none; border-radius:5px;">
-                Provision Web Terminal
-            </button>
-        </form>
-    </div>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>GCP Autoprovisioner Portal</title>
+        <style>
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f9; color: #333; line-height: 1.6; padding: 2rem; }
+            .container { max-width: 800px; margin: 0 auto; background: white; padding: 3rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+            h1 { color: #1a73e8; margin-bottom: 1.5rem; text-align: center; }
+            .arch-section { background: #f8f9fa; padding: 1.5rem; border-left: 5px solid #1a73e8; margin: 2rem 0; border-radius: 4px; }
+            .step { margin-bottom: 1rem; }
+            .btn-provision { display: block; width: 100%; background: #1a73e8; color: white; padding: 18px; font-size: 1.2rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+            .btn-provision:hover { background: #1557b0; }
+            footer { margin-top: 3rem; text-align: center; font-size: 0.9rem; color: #666; }
+            a { color: #1a73e8; text-decoration: none; }
+            a:hover { text-decoration: underline; }
+            code { background: #e9ecef; padding: 2px 5px; border-radius: 4px; font-family: monospace; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>GCP Autoprovisioner</h1>
+            
+            <p>This portal allows for the <strong>on-demand deployment</strong> of secure, ephemeral compute environments on Google Cloud Platform.</p>
+
+            <div class="arch-section">
+                <h3>🛠️ System Architecture</h3>
+                <div class="step"><strong>1. Frontend:</strong> Flask application hosted on <strong>Google Cloud Run</strong> with 100% serverless scaling.</div>
+                <div class="step"><strong>2. Infrastructure as Code:</strong> <strong>OpenTofu</strong> manages the GCE lifecycle, using a <strong>GCS backend</strong> for state locking.</div>
+                <div class="step"><strong>3. Async Handshake:</strong> Python <code>threading</code> triggers deployments while a JavaScript client polls <strong>Compute API</strong> metadata for real-time status updates.</div>
+                <div class="step"><strong>4. Security:</strong> Access is protected by <strong>Identity-Aware Proxy (IAP)</strong>, providing an encrypted tunnel to internal VM services (port 7681) without public IP exposure.</div>
+            </div>
+
+            <form action="/provision" method="post">
+                <button type="submit" class="btn-provision">🚀 Provision New Environment</button>
+            </form>
+
+            <footer>
+                <p>Built with Python, OpenTofu, and GCP SDKs</p>
+                <p>📦 <a href="https://https://gitlab.com/skbrem/gcp-autoprovisioner/" target="_blank">View Source Code on GitHub</a></p>
+            </footer>
+        </div>
+    </body>
+    </html>
     """
 
 @app.route('/check-status')
