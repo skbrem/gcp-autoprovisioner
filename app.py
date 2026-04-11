@@ -93,6 +93,9 @@ def index():
 def check_status():
     try:
         client = compute_v1.InstancesClient()
+        # Adding a log to see what the app is trying to fetch
+        logging.info(f"API_CHECK: Fetching {INSTANCE_NAME} in {PROJECT_ID}")
+        
         instance = client.get(project=PROJECT_ID, zone=ZONE, instance=INSTANCE_NAME)
         
         status = "provisioning"
@@ -109,8 +112,9 @@ def check_status():
         iap_link = f"https://ssh.cloud.google.com/v2/ssh/projects/{PROJECT_ID}/zones/{ZONE}/instances/{INSTANCE_NAME}?interface=INTERNAL_IP"
         
         return jsonify({"status": status, "ip": ip, "iap_link": iap_link})
-    except Exception:
-        return jsonify({"status": "initializing", "ip": "Allocating..."})
+    except Exception as e:
+        logging.error(f"API_FAILURE: {str(e)}")
+        return jsonify({"status": "initializing", "error_debug": str(e)})
 
 @app.route('/provision', methods=['POST'])
 def provision():
