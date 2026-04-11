@@ -1,2 +1,4 @@
 flask
 gunicorn
+google-cloud-logging
+google-cloud-compute
