@@ -7,7 +7,7 @@ import google.cloud.logging
 from google.cloud import compute_v1
 from flask import Flask, render_template_string, jsonify, request
 
-# Init Logging
+# Initialize Google Cloud Logging safely
 try:
     log_client = google.cloud.logging.Client()
     log_client.setup_logging()
@@ -20,7 +20,7 @@ PROJECT_ID = "gcp-autoprovisioner"
 ZONE = "us-central1-a"
 INSTANCE_NAME = "gcp-autoprovisioner-host"
 
-# --- SUCCESS TEMPLATE (With ID-based IP update) ---
+# --- SUCCESS TEMPLATE (HTML unchanged as requested) ---
 SUCCESS_TEMPLATE = """
 <!DOCTYPE html>
 <html>
@@ -75,6 +75,20 @@ SUCCESS_TEMPLATE = """
 </html>
 """
 
+@app.route('/')
+def index():
+    """Main landing page"""
+    return """
+    <div style="font-family:sans-serif; text-align:center; padding:50px;">
+        <h1>GCP Autoprovisioner Portal</h1>
+        <form action="/provision" method="post">
+            <button type="submit" style="padding:15px 30px; font-size:18px; cursor:pointer; background:#1a73e8; color:white; border:none; border-radius:5px;">
+                Provision Web Terminal
+            </button>
+        </form>
+    </div>
+    """
+
 @app.route('/check-status')
 def check_status():
     try:
@@ -101,14 +115,26 @@ def check_status():
 @app.route('/provision', methods=['POST'])
 def provision():
     def run_tofu():
+        logging.info("BACKGROUND: Starting Tofu Apply...")
         subprocess.run(["tofu", "init", "-input=false"], capture_output=True)
         subprocess.run(["tofu", "apply", "-auto-approve", "-input=false"])
+        logging.info("BACKGROUND: Tofu Apply Finished.")
 
     thread = threading.Thread(target=run_tofu)
     thread.start()
-    return render_template_string(SUCCESS_TEMPLATE, ip="Allocating...")if __name__ == "__main__":
+    return render_template_string(SUCCESS_TEMPLATE, ip="Allocating...")
+
+@app.route('/destroy', methods=['POST'])
+def destroy():
+    def run_destroy():
+        subprocess.run(["tofu", "init", "-input=false"], capture_output=True)
+        subprocess.run(["tofu", "destroy", "-auto-approve", "-input=false"])
+    
+    thread = threading.Thread(target=run_destroy)
+    thread.start()
+    return "<h1>Teardown Started</h1><p>Resources are being decommissioned.</p><a href='/'>Back</a>"
 
 if __name__ == "__main__":
-    # Standard Cloud Run port binding
+    # Correctly bind to the Cloud Run port
     port = int(os.environ.get('PORT', 8080))
     app.run(host='0.0.0.0', port=port)
