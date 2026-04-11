@@ -51,14 +51,14 @@ resource "google_compute_instance" "vm_instance" {
   }
 
   service_account {
-    scopes = ["https://www.googleapis.com/auth/compute", "https://www.googleapis.com/auth/cloud-platform"]
+    # CRITICAL: Allows the VM to update its own metadata
+    scopes = ["https://www.googleapis.com/auth/cloud-platform"]
   }
 
   metadata_startup_script = <<-EOT
     #!/bin/bash
     exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
-    echo "STARTUP: Beginning configuration..."
-
+    
     # 1. FinOps
     shutdown -h +15
 
@@ -72,30 +72,14 @@ resource "google_compute_instance" "vm_instance" {
     
     useradd -m -s /bin/bash dev-user || true
     sudo -u dev-user /usr/local/bin/ttyd -p 7681 bash &
-    echo "STARTUP: TTYD Launched."
 
-    # 4. SIGNAL READY via API
-    echo "STARTUP: Signaling 'ready' to metadata server..."
-    
-    INSTANCE_NAME=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/name)
-    PROJECT_ID=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/project/project-id)
-    ZONE=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/zone | awk -F/ '{print $NF}')
-    TOKEN=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token | jq -r .access_token)
-    FP=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/metadata/fingerprint)
-
-    # API Call with Retry
-    for i in {1..5}; do
-      RESPONSE=$(curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-        --data "{\"fingerprint\": \"$FP\", \"items\": [{\"key\": \"provision-status\", \"value\": \"ready\"}, {\"key\": \"enable-oslogin\", \"value\": \"TRUE\"}]}" \
-        "https://compute.googleapis.com/compute/v1/projects/$PROJECT_ID/zones/$ZONE/instances/$INSTANCE_NAME/setMetadata")
-      
-      if [[ $RESPONSE == *"\"status\": \"DONE\""* ]]; then
-        echo "STARTUP: Successfully signaled READY."
-        break
-      else
-        echo "STARTUP: Metadata update failed, retrying in 5s... ($RESPONSE)"
-        sleep 5
-      fi
+    # 4. SIGNAL READY via GCLOUD
+    # Note: gcloud is pre-installed on most Google Debian images, 
+    # but we wait for network stability.
+    for i in {1..10}; do
+      gcloud compute instances add-metadata gcp-autoprovisioner-host \
+        --metadata=provision-status=ready \
+        --zone=us-central1-a && break || sleep 10
     done
   EOT
 }
