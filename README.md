@@ -1,31 +1,23 @@
-## 🚀 GCP Autoprovisioner: Self-Service Cloud Portal
+## 🚀 GCP Autoprovisioner: Self-Service Cloud Portal | Try it [here](https://terraform-portal-306823518606.us-central1.run.app/)
 
-A production-grade, serverless web portal for on-demand infrastructure provisioning. This project demonstrates a complete DevOps Lifecycle, from a Python-based UI to automated Infrastructure-as-Code (IaC) deployments via a secure CI/CD pipeline.
+A production-grade, serverless web portal for on-demand infrastructure provisioning. This project demonstrates a complete DevOps lifecycle, orchestrating secure Compute Engine environments via a Python-based UI and automated Infrastructure-as-Code (IaC).
 
 ## 🌟 Key Features
 
-- Zero-Trust Security: No permanent IAM keys. Uses Workload Identity Federation (OIDC) for keyless GitLab-to-GCP authentication.
-- FinOps & Cost Control: Built-in "Dead Man's Switch" via Linux shutdown timers and a manual "Teardown" feature to prevent cloud waste.
-- Serverless Architecture: Hosted on Google Cloud Run, scaling to zero when not in use to ensure $0 idle costs.
-- Open Source Engine: Powered by OpenTofu, the community-driven fork of Terraform.
+- Zero-Trust Connectivity: No public-facing SSH ports. Access is secured via Identity-Aware Proxy (IAP), creating an encrypted tunnel to internal VM services.
+- Automated Lifecycle: One-click deployment and teardown using OpenTofu, the open-source Terraform fork.
+- Web-Native Terminal: Integrated web terminal via ttyd, allowing instant shell access directly from the browser over port 7681.
+- FinOps & Cost Control: Auto-Shutdown: Built-in "Dead Man's Switch" via Linux shutdown timers (default 15 minutes).
+- Serverless Frontend: Hosted on Google Cloud Run, scaling to zero when idle to eliminate fixed costs.
+- State Persistence: Remote state management using Google Cloud Storage (GCS) for reliable, concurrent execution.
 
 ## 🏗️ Architecture & Tech Stack
 
-This project follows the "Robot-in-the-Middle" security pattern, abstracting cloud complexity away from the end-user.
-
-- Logic: Python (Flask) orchestrating system-level subprocesses.
-- IaC: OpenTofu (Terraform) managing GCS-backed state files.
-- CI/CD: GitLab CI/CD with Codeberg mirroring.
-- Compute: Google Cloud Run (Frontend) & Compute Engine (Provisioned Resources).
-- Containerization: Multi-stage Docker builds.
-
-## 🛡️ Security Model
-
-The deployment pipeline uses Workload Identity Federation.
-
-- GitLab generates a short-lived OIDC token.
-- Google Cloud validates the token against a specific repository path.
-- A Service Account with Least Privilege (Project Editor) is impersonated to execute the tofu apply.
+- Logic: Python (Flask) orchestrating system-level subprocesses and polling the Google Compute API for real-time status.
+- IaC: OpenTofu managing declarative HCL blueprints.
+- Frontend: Containerized Flask app served by Gunicorn.
+- Compute: Ephemeral e2-micro instances running Debian 11.
+- Security: IAP TCP forwarding for secure, private communication.
 
 ## 📂 Project Structure
 
@@ -35,3 +27,11 @@ The deployment pipeline uses Workload Identity Federation.
 | `main.tf` | Declarative HCL blueprint for VPC, Firewall, and VM resources. |
 | `Dockerfile` | Custom Debian-slim image pre-loaded with OpenTofu & Python dependencies. |
 | `.gitlab-ci.yml` | Automated pipeline using OIDC for keyless GCP deployment. |
+
+## 🛠️ Security & Connectivity
+
+This project moves away from traditional SSH keys in favor of a modern GCP security posture:
+
+- IAP Tunneling: The firewall only allows traffic from the IAP netblock (35.235.240.0/20).
+- Metadata Handshake: The VM uses a startup script to signal its "Ready" status back to the portal by updating its own metadata via gcloud.
+- OS Login: Enabled by default for centralized IAM-based access control.

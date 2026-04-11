@@ -117,7 +117,7 @@ def index():
 
             <footer>
                 <p>Built with Python, OpenTofu, and GCP SDKs</p>
-                <p>📦 <a href="https://https://gitlab.com/skbrem/gcp-autoprovisioner/" target="_blank">View Source Code on GitHub</a></p>
+                <p>📦 <a href="https://gitlab.com/skbrem/gcp-autoprovisioner" target="_blank">View Source Code on GitLab</a></p>
             </footer>
         </div>
     </body>
