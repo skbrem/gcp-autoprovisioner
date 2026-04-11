@@ -56,10 +56,13 @@ resource "google_compute_instance" "vm_instance" {
 
   metadata_startup_script = <<-EOT
     #!/bin/bash
-    # 1. FinOps - Auto-shutdown
+    exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
+    echo "STARTUP: Beginning configuration..."
+
+    # 1. FinOps
     shutdown -h +15
 
-    # 2. Dependencies (Added jq here!)
+    # 2. Dependencies
     apt-get update
     apt-get install -y docker.io curl wget jq
     
@@ -69,22 +72,31 @@ resource "google_compute_instance" "vm_instance" {
     
     useradd -m -s /bin/bash dev-user || true
     sudo -u dev-user /usr/local/bin/ttyd -p 7681 bash &
+    echo "STARTUP: TTYD Launched."
 
     # 4. SIGNAL READY via API
-    INSTANCE_NAME=$(curl -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/name)
-    PROJECT_ID=$(curl -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/project/project-id)
-    ZONE=$(curl -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/zone | awk -F/ '{print $NF}')
+    echo "STARTUP: Signaling 'ready' to metadata server..."
     
-    # Get OAuth Token
-    TOKEN=$(curl -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token | jq -r .access_token)
-    
-    # Get fingerprint
-    FP=$(curl -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/metadata/fingerprint)
+    INSTANCE_NAME=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/name)
+    PROJECT_ID=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/project/project-id)
+    ZONE=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/zone | awk -F/ '{print $NF}')
+    TOKEN=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token | jq -r .access_token)
+    FP=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/metadata/fingerprint)
 
-    # Final API call to set status to ready
-    curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-      --data "{\"fingerprint\": \"$FP\", \"items\": [{\"key\": \"provision-status\", \"value\": \"ready\"}, {\"key\": \"enable-oslogin\", \"value\": \"TRUE\"}]}" \
-      "https://compute.googleapis.com/compute/v1/projects/$PROJECT_ID/zones/$ZONE/instances/$INSTANCE_NAME/setMetadata"
+    # API Call with Retry
+    for i in {1..5}; do
+      RESPONSE=$(curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+        --data "{\"fingerprint\": \"$FP\", \"items\": [{\"key\": \"provision-status\", \"value\": \"ready\"}, {\"key\": \"enable-oslogin\", \"value\": \"TRUE\"}]}" \
+        "https://compute.googleapis.com/compute/v1/projects/$PROJECT_ID/zones/$ZONE/instances/$INSTANCE_NAME/setMetadata")
+      
+      if [[ $RESPONSE == *"\"status\": \"DONE\""* ]]; then
+        echo "STARTUP: Successfully signaled READY."
+        break
+      else
+        echo "STARTUP: Metadata update failed, retrying in 5s... ($RESPONSE)"
+        sleep 5
+      fi
+    done
   EOT
 }
 
