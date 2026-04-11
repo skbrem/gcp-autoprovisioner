@@ -10,28 +10,70 @@ HTML_TEMPLATE = """
 <head>
     <title>GCP Provisioner Portal</title>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 50px; background: #f4f4f9; }
-        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: inline-block; }
-        button { border: none; padding: 15px 30px; border-radius: 4px; cursor: pointer; font-size: 16px; width: 250px; margin: 10px; color: white; transition: 0.3s; }
-        .btn-provision { background: #4285f4; }
-        .btn-provision:hover { background: #357ae8; }
-        .btn-destroy { background: #ea4335; }
-        .btn-destroy:hover { background: #d33828; }
-        .logs { text-align: left; background: #222; color: #0f0; padding: 10px; margin-top: 20px; border-radius: 4px; font-family: monospace; white-space: pre-wrap; overflow-x: auto; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; background: #f0f2f5; padding: 40px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; margin-bottom: 30px; }
+        
+        h1 { color: #1a73e8; margin-bottom: 10px; }
+        .subtitle { color: #5f6368; font-size: 1.1em; margin-bottom: 30px; }
+        
+        .action-area { border-top: 1px solid #eee; border-bottom: 1px solid #eee; padding: 30px 0; margin-bottom: 30px; }
+        
+        button { border: none; padding: 16px 32px; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: 600; width: 280px; margin: 10px; transition: all 0.2s ease; }
+        .btn-provision { background: #1a73e8; color: white; }
+        .btn-provision:hover { background: #1765cc; transform: translateY(-1px); }
+        .btn-destroy { background: #d93025; color: white; }
+        .btn-destroy:hover { background: #b9281e; transform: translateY(-1px); }
+        
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: left; margin-top: 30px; }
+        .info-item { background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #1a73e8; }
+        .info-item h3 { margin-top: 0; font-size: 1em; color: #1a73e8; }
+        .info-item p { margin-bottom: 0; font-size: 0.9em; color: #555; }
+        
+        .logs { text-align: left; background: #202124; color: #34a853; padding: 15px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 13px; white-space: pre-wrap; margin-top: 20px; border: 1px solid #3c4043; }
+        .footer { font-size: 0.85em; color: #70757a; margin-top: 20px; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1>Cloud Lab Provisioner</h1>
-        <p>GCP Instance Management (CV Project)</p>
-        <hr>
-        <form method="POST" action="/provision">
-            <button type="submit" class="btn-provision">Provision My Instance</button>
-        </form>
-        <form method="POST" action="/destroy">
-            <button type="submit" class="btn-destroy">Destroy My Instance</button>
-        </form>
-        <p><small>Note: Instances auto-shutdown after 15 minutes.</small></p>
+    <div class="container">
+        <div class="card">
+            <h1>Cloud Lab Provisioner</h1>
+            <p class="subtitle">A DevOps Portfolio Project by Sean King-Brem</p>
+            
+            <div class="action-area">
+                <form method="POST" action="/provision" style="display: inline-block;">
+                    <button type="submit" class="btn-provision">🚀 Provision Debian Instance</button>
+                </form>
+                <form method="POST" action="/destroy" style="display: inline-block;">
+                    <button type="submit" class="btn-destroy">🗑️ Terminate Instance</button>
+                </form>
+                <p><small>⏱️ Safety: Instances automatically self-destruct after 15 minutes.</small></p>
+            </div>
+
+            <h2>How it Works</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <h3>Infrastructure as Code</h3>
+                    <p>Uses <b>OpenTofu</b> to declaratively define a VPC, Firewall, and E2-Micro instance. State is managed via a Google Cloud Storage backend.</p>
+                </div>
+                <div class="info-item">
+                    <h3>Serverless Orchestration</h3>
+                    <p>The UI is a <b>Python/Flask</b> app hosted on <b>Cloud Run</b>. It handles the lifecycle commands via system subprocesses in a containerized environment.</p>
+                </div>
+                <div class="info-item">
+                    <h3>Zero-Trust Pipeline</h3>
+                    <p>Deployed via <b>GitLab CI/CD</b> using <b>OIDC Workload Identity Federation</b>, eliminating the need for static service account keys.</p>
+                </div>
+                <div class="info-item">
+                    <h3>Automated Lifecycle</h3>
+                    <p>A <b>Bash startup script</b> installs Docker and schedules a Linux <code>shutdown</code> task to ensure cost-efficiency and FinOps compliance.</p>
+                </div>
+            </div>
+            
+            <div class="footer">
+                Check out the source on <a href="https://codeberg.org/skbrem/gcp-autoprovisioner" target="_blank">Codeberg</a>
+            </div>
+        </div>
     </div>
 </body>
 </html>
