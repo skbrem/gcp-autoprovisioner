@@ -48,11 +48,14 @@ resource "google_compute_instance" "vm_instance" {
   # Runs as root during the first boot
   metadata_startup_script = <<-EOT
     #!/bin/bash
+    shutdown -h +15
     apt-get update
     apt-get install -y git docker.io
     systemctl start docker
     systemctl enable docker
+    useradd -m -s /bin/bash dev-user || true
     usermod -aG docker dev-user
+
   EOT
 }
 
