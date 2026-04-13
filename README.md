@@ -1,6 +1,6 @@
 ## 🚀 GCP Autoprovisioner: Self-Service Cloud Portal | Try it [here](https://terraform-portal-306823518606.us-central1.run.app/)
 
-A production-grade, serverless web portal for on-demand infrastructure provisioning. This project demonstrates a complete DevOps lifecycle, orchestrating secure Compute Engine environments via a Python-based UI and automated Infrastructure-as-Code (IaC).
+A production-grade, serverless web portal for on-demand infrastructure provisioning. This project demonstrates a complete DevOps lifecycle, orchestrating secure Compute Engine environments via a Python-based UI and automated Infrastructure-as-Code (IaC). The provisioning process can take up to 5 minutes before the instance is ready, as it has to create a new instance from scratch every time, while also creating an environment complete with Docker preinstalled.
 
 ## 🌟 Key Features
 
