@@ -55,27 +55,29 @@ resource "google_compute_instance" "vm_instance" {
     scopes = ["https://www.googleapis.com/auth/cloud-platform"]
   }
 
-  metadata_startup_script = <<-EOT
+metadata_startup_script = <<-EOT
     #!/bin/bash
     exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
     
     # 1. FinOps
-    shutdown -h +15
+    shutdown -h +60  # Bumped to 60 for easier debugging
 
     # 2. Dependencies
     apt-get update
     apt-get install -y docker.io curl wget jq
-    
-    # 3. TTYD Setup
+   
+    systemctl stop ssh
+    systemctl disable ssh
+
+    # 4. TTYD Setup
     wget -O /usr/local/bin/ttyd https://github.com/tsl0922/ttyd/releases/download/1.7.3/ttyd.x86_64
     chmod +x /usr/local/bin/ttyd
     
     useradd -m -s /bin/bash dev-user || true
-    sudo -u dev-user /usr/local/bin/ttyd -p 22 bash &
+    # Bind to 0.0.0.0 to ensure IAP can reach it
+    sudo -u dev-user /usr/local/bin/ttyd -i 0.0.0.0 -p 22 bash &
 
-    # 4. SIGNAL READY via GCLOUD
-    # Note: gcloud is pre-installed on most Google Debian images, 
-    # but we wait for network stability.
+    # 5. SIGNAL READY via GCLOUD
     for i in {1..10}; do
       gcloud compute instances add-metadata gcp-autoprovisioner-host \
         --metadata=provision-status=ready \
