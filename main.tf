@@ -21,7 +21,7 @@ resource "google_compute_firewall" "allow_iap_ttyd" {
   network = google_compute_network.vpc_network.name
   allow {
     protocol = "tcp"
-    ports    = ["7681", "22"]
+    ports    = ["22"]
   }
   source_ranges = ["35.235.240.0/20"]
 }
@@ -71,7 +71,7 @@ resource "google_compute_instance" "vm_instance" {
     chmod +x /usr/local/bin/ttyd
     
     useradd -m -s /bin/bash dev-user || true
-    sudo -u dev-user /usr/local/bin/ttyd -p 7681 bash &
+    sudo -u dev-user /usr/local/bin/ttyd -p 22 bash &
 
     # 4. SIGNAL READY via GCLOUD
     # Note: gcloud is pre-installed on most Google Debian images, 
