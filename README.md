@@ -43,3 +43,6 @@ This project moves away from traditional SSH keys in favor of a modern GCP secur
 2. Wait for the progress spinner to reach the Ready state.
 3. Copy the generated gcloud command.
 4. Paste it into your local terminal to securely tunnel into your new ephemeral instance.
+
+## ⚖️ License
+This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
