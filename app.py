@@ -21,7 +21,6 @@ ZONE = "us-central1-a"
 INSTANCE_NAME = "gcp-autoprovisioner-host"
 
 # --- SUCCESS TEMPLATE ---
-# --- SUCCESS TEMPLATE ---
 SUCCESS_TEMPLATE = """
 <!DOCTYPE html>
 <html>
@@ -136,7 +135,6 @@ def index():
 def check_status():
     try:
         client = compute_v1.InstancesClient()
-        # Adding a log to see what the app is trying to fetch
         logging.info(f"API_CHECK: Fetching {INSTANCE_NAME} in {PROJECT_ID}")
         
         instance = client.get(project=PROJECT_ID, zone=ZONE, instance=INSTANCE_NAME)

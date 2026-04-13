@@ -5,6 +5,7 @@ terraform {
   }
 }
 
+# --- PROVIDER ---
 provider "google" {
   project = "gcp-autoprovisioner"
   region  = "us-central1"
@@ -59,7 +60,7 @@ metadata_startup_script = <<-EOT
     #!/bin/bash
     exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
     
-    shutdown -h +60
+    shutdown -h +15
     apt-get update
     apt-get install -y docker.io curl wget jq
 
