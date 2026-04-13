@@ -20,7 +20,8 @@ PROJECT_ID = "gcp-autoprovisioner"
 ZONE = "us-central1-a"
 INSTANCE_NAME = "gcp-autoprovisioner-host"
 
-# --- SUCCESS TEMPLATE (HTML unchanged as requested) ---
+# --- SUCCESS TEMPLATE ---
+# --- SUCCESS TEMPLATE ---
 SUCCESS_TEMPLATE = """
 <!DOCTYPE html>
 <html>
@@ -32,7 +33,6 @@ SUCCESS_TEMPLATE = """
         .spinner { border: 5px solid #f3f3f3; border-top: 5px solid #1a73e8; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 2rem auto; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .hidden { display: none; }
-        .btn-terminal { background: #1a73e8; color: white; padding: 18px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -41,13 +41,15 @@ SUCCESS_TEMPLATE = """
             <h1>⚙️ Initializing Environment...</h1>
             <div class="spinner"></div>
             <p>Status: <span id="status-text">Provisioning Infrastructure</span></p>
-            <p>IP: <strong id="display-ip">Allocating...</strong></p>
         </div>
 
         <div id="status-ready" class="hidden">
             <h1 style="color: #34a853;">✅ System Ready</h1>
-            <p>Your instance is live at <strong id="ready-ip"></strong></p>
-            <br><a id="terminal-link" href="#" target="_blank" class="btn-terminal">📟 Open Web Terminal</a>
+            <p>Run this command in your local terminal to connect via IAP:</p>
+            <div style="background: #202124; color: #f1f3f4; padding: 15px; border-radius: 8px; font-family: monospace; text-align: left; margin: 1rem 0; word-break: break-all;">
+                <code id="ssh-command"></code>
+            </div>
+            <button onclick="copyCommand()" style="background: #1a73e8; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;">📋 Copy Command</button>
         </div>
     </div>
 
@@ -56,20 +58,26 @@ SUCCESS_TEMPLATE = """
             fetch('/check-status')
                 .then(response => response.json())
                 .then(data => {
-                    document.getElementById('display-ip').innerText = data.ip;
-                    document.getElementById('status-text').innerText = data.status;
-
-                    if (data.status === 'ready') {
+                    if (data.status !== 'ready') {
+                        document.getElementById('status-text').innerText = data.status || "Initializing...";
+                        setTimeout(checkStatus, 3000);
+                    } else {
                         document.getElementById('status-loading').classList.add('hidden');
                         document.getElementById('status-ready').classList.remove('hidden');
-                        document.getElementById('ready-ip').innerText = data.ip;
-                        document.getElementById('terminal-link').href = data.iap_link;
-                    } else {
-                        setTimeout(checkStatus, 3000);
+                        // Correctly formatted gcloud command
+                        const cmd = `gcloud compute ssh """ + INSTANCE_NAME + """ --tunnel-through-iap --project=""" + PROJECT_ID + """ --zone=""" + ZONE + """`;
+                        document.getElementById('ssh-command').innerText = cmd;
                     }
                 });
         }
         checkStatus();
+
+        function copyCommand() {
+            const text = document.getElementById('ssh-command').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Command copied to clipboard!");
+            });
+        }
     </script>
 </body>
 </html>
@@ -108,7 +116,7 @@ def index():
                 <div class="step"><strong>1. Frontend:</strong> Flask application hosted on <strong>Google Cloud Run</strong> with 100% serverless scaling.</div>
                 <div class="step"><strong>2. Infrastructure as Code:</strong> <strong>OpenTofu</strong> manages the GCE lifecycle, using a <strong>GCS backend</strong> for state locking.</div>
                 <div class="step"><strong>3. Async Handshake:</strong> Python <code>threading</code> triggers deployments while a JavaScript client polls <strong>Compute API</strong> metadata for real-time status updates.</div>
-                <div class="step"><strong>4. Security:</strong> Access is protected by <strong>Identity-Aware Proxy (IAP)</strong>, providing an encrypted tunnel to internal VM services (port 7681) without public IP exposure.</div>
+                <div class="step"><strong>4. Security:</strong> Access is protected by <strong>Identity-Aware Proxy (IAP)</strong>, providing an encrypted tunnel to internal VM services (port 22) without public IP exposure.</div>
             </div>
 
             <form action="/provision" method="post">
