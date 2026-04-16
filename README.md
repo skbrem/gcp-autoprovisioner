@@ -1,10 +1,10 @@
-## 🚀 GCP Autoprovisioner: Self-Service Cloud Portal | Try it [here](https://terraform-portal-306823518606.us-central1.run.app/)
+## GCP Autoprovisioner: Self-Service Cloud Portal | Try it [here](https://terraform-portal-306823518606.us-central1.run.app/)
 
 A production-grade, serverless web portal for on-demand infrastructure provisioning. This project demonstrates a complete DevOps lifecycle, orchestrating secure Compute Engine environments via a Python-based UI and automated Infrastructure-as-Code (IaC). 
 
 **Note**: The provisioning process takes approximately 2–4 minutes. During this time, the system is dynamically creating a VPC, configuring firewall rules, and bootstrapping a Debian environment with Docker pre-installed.
 
-## 🌟 Key Features
+## Key Features
 
 - Zero-Trust Connectivity: No public-facing SSH ports. Access is secured via Identity-Aware Proxy (IAP), creating an encrypted tunnel to internal VM services.
 - Automated Lifecycle: One-click deployment and teardown using OpenTofu.
@@ -12,7 +12,7 @@ A production-grade, serverless web portal for on-demand infrastructure provision
 - Serverless Frontend: Hosted on Google Cloud Run, scaling to zero when idle to eliminate fixed costs.
 - State Persistence: Remote state management using Google Cloud Storage (GCS) for reliable, concurrent execution.
 
-## 🏗️ Architecture & Tech Stack
+## Architecture & Tech Stack
 
 - Logic: Python (Flask) orchestrating system-level subprocesses and polling the Google Compute API for real-time status.
 - IaC: OpenTofu managing declarative HCL blueprints.
@@ -20,7 +20,7 @@ A production-grade, serverless web portal for on-demand infrastructure provision
 - Compute: Ephemeral e2-micro instances running Debian 11.
 - Security: IAP TCP forwarding for secure, private communication without exposing port 22 to the public internet.
 
-## 📂 Project Structure
+## Project Structure
 
 | File | Responsibility |
 | --- | --- |
@@ -29,7 +29,7 @@ A production-grade, serverless web portal for on-demand infrastructure provision
 | `Dockerfile` | Custom Debian-slim image pre-loaded with OpenTofu & Python dependencies. |
 | `.gitlab-ci.yml` | Automated pipeline using OIDC for keyless GCP deployment. |
 
-## 🛠️ Security & Connectivity
+## Security & Connectivity
 
 This project moves away from traditional SSH keys in favor of a modern GCP security posture:
 
@@ -44,5 +44,5 @@ This project moves away from traditional SSH keys in favor of a modern GCP secur
 3. Copy the generated gcloud command.
 4. Paste it into your local terminal to securely tunnel into your new ephemeral instance.
 
-## ⚖️ License
+## License
 This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
