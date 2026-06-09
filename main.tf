@@ -52,7 +52,7 @@ resource "google_compute_instance" "vm_instance" {
   }
 
   service_account {
-    # CRITICAL: Allows the VM to update its own metadata
+    # Allows the VM to update its own metadata
     scopes = ["https://www.googleapis.com/auth/cloud-platform"]
   }
 

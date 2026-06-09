@@ -12,7 +12,7 @@ RUN curl -LO https://github.com/opentofu/opentofu/releases/download/v1.6.0/tofu_
     && unzip tofu_1.6.0_linux_amd64.zip -d /usr/local/bin/ \
     && rm tofu_1.6.0_linux_amd64.zip
 
-# 3. Rest of your app setup...
+# 3. Rest of app setup...
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
