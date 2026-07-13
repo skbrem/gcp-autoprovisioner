@@ -1,4 +1,4 @@
-**I learnt a lot from this but have decided to shut it down as it was running into persistent issues. I will restart a similar and more stable project down the line.**
+**I learnt a lot from this but have decided to shut it down as it was running into persistent issues with Google Cloud that were beyond my control. I will restart a similar and more stable project down the line.**
 
 ## GCP Autoprovisioner: Self-Service Cloud Portal | Try it [here](https://terraform-portal-306823518606.us-central1.run.app/)
 
